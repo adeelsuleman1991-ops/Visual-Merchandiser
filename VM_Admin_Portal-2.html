@@ -1,0 +1,360 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>VM Admin Portal – ECS</title>
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#0c0f1a;--card:#131929;--card2:#1a2236;--card3:#1f2a40;
+  --accent:#f59e0b;--green:#22c55e;--red:#ef4444;--yellow:#f59e0b;--blue:#3b82f6;
+  --text:#f1f5f9;--sub:#94a3b8;--muted:#475569;--border:#1e2d45;
+}
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+html,body{height:100%;font-family:'Sora',sans-serif;background:var(--bg);color:var(--text);}
+
+/* LOGIN */
+#loginWrap{min-height:100vh;display:flex;align-items:center;justify-content:center;background:var(--bg);padding:20px;background-image:radial-gradient(ellipse at 50% 0%,rgba(245,158,11,.08) 0%,transparent 70%);}
+.login-box{background:var(--card);border:1px solid var(--border);border-radius:22px;padding:36px 28px;width:100%;max-width:360px;box-shadow:0 24px 64px rgba(0,0,0,.6);}
+.login-icon{width:64px;height:64px;margin:0 auto 20px;background:linear-gradient(135deg,#f59e0b,#d97706);border-radius:18px;display:flex;align-items:center;justify-content:center;font-size:30px;}
+.login-title{text-align:center;font-size:21px;font-weight:800;margin-bottom:4px;}
+.login-sub{text-align:center;font-size:12px;color:var(--sub);margin-bottom:26px;}
+.lf{margin-bottom:12px;}
+.lf label{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.07em;color:var(--sub);display:block;margin-bottom:6px;}
+.lf input{width:100%;padding:12px 14px;background:#0c0f1a;color:var(--text);border:1.5px solid var(--border);border-radius:10px;font-size:14px;font-family:'Sora',sans-serif;outline:none;transition:border-color .2s;}
+.lf input:focus{border-color:var(--accent);}
+.login-hint{font-size:11px;color:var(--sub);margin-top:5px;line-height:1.5;}
+.login-hint a{color:var(--accent);}
+.login-err{color:var(--red);font-size:12px;margin-top:6px;text-align:center;}
+.login-btn{width:100%;padding:13px;margin-top:14px;background:linear-gradient(135deg,#f59e0b,#d97706);border:none;border-radius:11px;color:#1c1917;font-family:'Sora',sans-serif;font-weight:800;font-size:14px;cursor:pointer;}
+.login-btn:active{opacity:.85;}
+
+/* APP */
+#appWrap{display:none;min-height:100vh;flex-direction:column;}
+.top-bar{background:var(--card);border-bottom:1px solid var(--border);display:flex;align-items:center;gap:10px;padding:0 14px;position:sticky;top:0;z-index:200;}
+.top-logo{width:34px;height:34px;background:linear-gradient(135deg,#f59e0b,#d97706);border-radius:9px;display:flex;align-items:center;justify-content:center;font-size:17px;flex-shrink:0;margin:10px 0;}
+.top-titles{flex-shrink:0;}
+.top-titles h1{color:var(--text);font-size:14px;font-weight:800;line-height:1;}
+.top-titles p{color:var(--accent);font-size:9px;font-weight:700;letter-spacing:.1em;margin-top:1px;}
+.tabs{display:flex;gap:0;overflow-x:auto;}
+.tab{padding:14px 11px;border:none;cursor:pointer;white-space:nowrap;font-family:'Sora',sans-serif;font-weight:600;font-size:11px;background:transparent;color:var(--sub);border-bottom:3px solid transparent;transition:all .2s;}
+.tab.on{color:var(--text);border-bottom-color:var(--accent);}
+.logout{margin-left:auto;background:transparent;border:1px solid var(--border);color:var(--sub);border-radius:7px;padding:5px 11px;cursor:pointer;font-size:11px;font-weight:600;font-family:'Sora',sans-serif;}
+.refresh-btn{background:transparent;border:1px solid var(--border);color:var(--sub);border-radius:7px;padding:5px 10px;cursor:pointer;font-size:13px;font-family:'Sora',sans-serif;}
+
+/* FILTERS */
+.filters{background:var(--card);border-bottom:1px solid var(--border);padding:12px 14px;}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:8px;}
+.ff label{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--sub);display:block;margin-bottom:4px;}
+.ff select,.ff input{width:100%;padding:9px 11px;background:#0c0f1a;color:var(--text);border:1.5px solid var(--border);border-radius:8px;font-size:12px;font-family:'Sora',sans-serif;outline:none;appearance:none;-webkit-appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath fill='%2394a3b8' d='M5 6 0 0h10z'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 10px center;padding-right:26px;}
+.ff select:focus,.ff input:focus{border-color:var(--accent);}
+.clear-btn{margin-top:8px;background:var(--card2);border:1px solid var(--border);color:var(--sub);border-radius:7px;padding:6px 12px;cursor:pointer;font-size:11px;font-weight:600;font-family:'Sora',sans-serif;}
+
+/* CONTENT */
+.content{padding:12px;display:flex;flex-direction:column;gap:11px;flex:1;}
+.sec{background:var(--card);border-radius:14px;padding:15px;border:1px solid var(--border);}
+.sec-title{font-size:13px;font-weight:700;margin-bottom:12px;display:flex;align-items:center;gap:6px;}
+.kpi-grid{display:grid;grid-template-columns:1fr 1fr;gap:9px;}
+.kpi{background:var(--card2);border-radius:12px;padding:13px;border-left:3px solid;}
+.kpi-ico{font-size:18px;margin-bottom:5px;}
+.kpi-val{font-size:22px;font-weight:800;line-height:1;}
+.kpi-lbl{font-size:9px;color:var(--sub);text-transform:uppercase;letter-spacing:.05em;margin-top:2px;}
+.rw{position:relative;flex-shrink:0;}
+.rw svg{transform:rotate(-90deg);display:block;}
+.rc{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;}
+.br{display:flex;align-items:center;gap:8px;margin-bottom:9px;}
+.br-lbl{font-size:11px;font-weight:600;width:76px;flex-shrink:0;color:var(--text);}
+.br-track{flex:1;height:7px;background:var(--card3);border-radius:4px;overflow:hidden;}
+.br-fill{height:100%;border-radius:4px;transition:width .9s ease;}
+.br-val{font-size:11px;font-weight:800;width:36px;text-align:right;}
+.br-g{font-size:9px;font-weight:700;padding:1px 5px;border-radius:7px;text-align:center;}
+.rec{display:flex;align-items:center;gap:9px;padding:10px 0;border-bottom:1px solid var(--border);cursor:pointer;transition:background .15s;border-radius:6px;}
+.rec:last-child{border-bottom:none;}
+.rec:active{background:var(--card2);}
+.rec-info{flex:1;min-width:0;}
+.rec-store{font-weight:700;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.rec-meta{font-size:11px;color:var(--sub);margin-top:2px;}
+.rec-counts{display:flex;gap:5px;}
+.gbadge{font-weight:800;font-size:12px;padding:3px 9px;border-radius:9px;flex-shrink:0;}
+.chev{color:var(--border);font-size:15px;}
+.lb{display:flex;align-items:center;gap:10px;padding:12px 0;border-bottom:1px solid var(--border);}
+.lb:last-child{border-bottom:none;}
+.medal{font-size:22px;width:30px;text-align:center;flex-shrink:0;}
+.lb-info{flex:1;}
+.lb-name{font-weight:700;font-size:13px;}
+.lb-meta{font-size:11px;color:var(--sub);margin-top:2px;}
+.lb-sc{font-size:11px;margin-top:3px;}
+.dh{background:var(--card);border-radius:14px;padding:16px;display:flex;align-items:center;gap:12px;flex-wrap:wrap;border:1px solid var(--border);}
+.dstats{display:flex;gap:12px;margin-left:auto;flex-wrap:wrap;}
+.dst{text-align:center;}
+.dstn{font-size:20px;font-weight:800;line-height:1;}
+.dstl{font-size:9px;color:var(--sub);}
+.cc{background:var(--card);border-radius:12px;overflow:hidden;margin-bottom:9px;border:1px solid var(--border);}
+.cc-hd{display:flex;align-items:center;justify-content:space-between;padding:10px 13px;background:var(--card2);border-bottom:1px solid var(--border);}
+.cc-hdn{font-weight:700;font-size:12px;}
+.ci{padding:9px 13px;border-bottom:1px solid rgba(30,45,69,.6);border-left:4px solid var(--border);display:flex;gap:7px;align-items:flex-start;}
+.ci:last-child{border-bottom:none;}
+.ci-st{font-size:9px;font-weight:700;width:90px;flex-shrink:0;padding-top:1px;}
+.ci-tx{font-size:12px;line-height:1.5;flex:1;}
+.ci-rem{font-size:11px;color:var(--sub);margin-top:2px;font-style:italic;}
+.back-btn{background:var(--card2);border:1px solid var(--border);color:var(--text);border-radius:8px;padding:7px 13px;cursor:pointer;font-size:12px;font-weight:600;font-family:'Sora',sans-serif;display:inline-flex;align-items:center;gap:5px;margin-bottom:10px;}
+.empty{text-align:center;padding:36px 16px;color:var(--sub);}
+.empty .ei{font-size:36px;display:block;margin-bottom:8px;}
+
+/* LOADING */
+.loading{text-align:center;padding:40px;color:var(--sub);}
+.spin{width:32px;height:32px;border:3px solid var(--border);border-top-color:var(--accent);border-radius:50%;animation:sp .8s linear infinite;margin:0 auto 12px;}
+@keyframes sp{to{transform:rotate(360deg);}}
+
+/* SETUP NOTICE in admin */
+.setup-notice{background:#1a1505;border:1px solid #92400e;border-radius:12px;padding:14px;margin-bottom:10px;}
+.setup-notice h3{font-size:13px;font-weight:700;color:#fbbf24;margin-bottom:6px;}
+.setup-notice p{font-size:11px;color:#d97706;line-height:1.6;}
+.setup-notice input{width:100%;padding:9px 11px;background:#0c0f1a;color:var(--text);border:1.5px solid #92400e;border-radius:8px;font-size:12px;font-family:'Sora',sans-serif;outline:none;margin-top:8px;}
+.setup-notice button{margin-top:8px;padding:8px 16px;background:#b45309;color:#fff;border:none;border-radius:8px;font-family:'Sora',sans-serif;font-weight:700;font-size:12px;cursor:pointer;}
+</style>
+</head>
+<body>
+
+<!-- LOGIN -->
+<div id="loginWrap">
+  <div class="login-box">
+    <div class="login-icon">📊</div>
+    <div class="login-title">VM Admin Portal</div>
+    <div class="login-sub">Manager Access Only · ECS Visual Merchandising</div>
+    <div class="lf">
+      <label>Admin Password</label>
+      <input type="password" id="pwIn" placeholder="Enter password" onkeydown="if(event.key==='Enter')doLogin()">
+    </div>
+    <div class="lf">
+      <label>JSONBin API Key</label>
+      <input type="text" id="apiIn" placeholder="Paste your JSONBin Secret Key">
+      <div class="login-hint">Get a free key at <a href="https://jsonbin.io" target="_blank">jsonbin.io</a> → Sign Up → Profile → API Keys → Secret Key</div>
+    </div>
+    <div id="pwErr" class="login-err" style="display:none">Incorrect password. Please try again.</div>
+    <div id="apiErr" class="login-err" style="display:none">Please enter your JSONBin API key.</div>
+    <button class="login-btn" onclick="doLogin()">Login to Portal →</button>
+  </div>
+</div>
+
+<!-- APP -->
+<div id="appWrap">
+  <div class="top-bar">
+    <div class="top-logo">📊</div>
+    <div class="top-titles"><h1>VM Admin Portal</h1><p>ECS · MANAGER ACCESS</p></div>
+    <div class="tabs">
+      <button class="tab on" onclick="setTab('dash',this)">Dashboard</button>
+      <button class="tab" onclick="setTab('recs',this)">Records</button>
+      <button class="tab" onclick="setTab('lb',this)">Leaderboard</button>
+    </div>
+    <button class="refresh-btn" onclick="loadAll()" title="Refresh data">🔄</button>
+    <button class="logout" onclick="doLogout()">Logout</button>
+  </div>
+
+  <div class="filters">
+    <div class="g2">
+      <div class="ff"><label>VM Name</label>
+        <select id="fVM" onchange="applyF()">
+          <option value="">All VMs</option>
+          <option>Shoaib Ali</option><option>Adeel Suleman</option><option>Qaiser Abbas</option>
+          <option>Shahid Ali</option><option>Usman Sardar</option><option>Ahsan Nadeem</option><option>M. Anwar</option>
+        </select>
+      </div>
+      <div class="ff"><label>Cluster</label>
+        <select id="fCl" onchange="applyF()">
+          <option value="">All Clusters</option>
+          <option>Lahore-I</option><option>Lahore-II</option><option>Faisalabad</option>
+          <option>Multan</option><option>Rawalpindi</option><option>Peshawar</option><option>Karachi</option>
+        </select>
+      </div>
+      <div class="ff"><label>From Date</label><input type="date" id="fFrom" onchange="applyF()"></div>
+      <div class="ff"><label>To Date</label><input type="date" id="fTo" onchange="applyF()"></div>
+    </div>
+    <button class="clear-btn" onclick="clearF()">✕ Clear Filters</button>
+  </div>
+
+  <div class="content" id="content"></div>
+</div>
+
+<script>
+const PASS="ECS@2024";
+const JSONBIN_BASE="https://api.jsonbin.io/v3";
+let ALL=[],FILT=[],TAB="dash",DETAIL=null,API_KEY="",BIN_ID="";
+
+const El=id=>document.getElementById(id);
+const V=id=>El(id).value;
+const gradeOf=s=>s>=95?"A+":s>=90?"A":s>=85?"B+":s>=80?"B":s>=75?"C":s>=70?"D":"F";
+const gradeCol=g=>["A+","A"].includes(g)?"#22c55e":["B+","B"].includes(g)?"#3b82f6":g==="C"?"#f59e0b":g==="D"?"#f97316":"#ef4444";
+
+function calc(cats){
+  let p=0,f=0,n=0,pe=0;
+  cats.forEach(c=>c.items.forEach(i=>{if(i.s==="y")p++;else if(i.s==="n")f++;else if(i.s==="na")n++;else pe++;}));
+  const app=p+f+pe;
+  return{p,f,n,pe,sc:app>0?Math.round(p/app*100):0};
+}
+
+function ring(sc,size,sw){
+  const r=(size-sw*2)/2,C=2*Math.PI*r,off=C-(sc/100)*C;
+  const g=gradeOf(sc),col=gradeCol(g),fs=size>60?16:10;
+  return `<div class="rw" style="width:${size}px;height:${size}px">
+    <svg width="${size}" height="${size}" viewBox="0 0 ${size} ${size}">
+      <circle cx="${size/2}" cy="${size/2}" r="${r}" fill="none" stroke="#1e2d45" stroke-width="${sw}"/>
+      <circle cx="${size/2}" cy="${size/2}" r="${r}" fill="none" stroke="${col}" stroke-width="${sw}" stroke-linecap="round" stroke-dasharray="${C.toFixed(2)}" stroke-dashoffset="${off.toFixed(2)}"/>
+    </svg>
+    <div class="rc"><span style="font-size:${fs}px;font-weight:800;color:#f1f5f9">${sc}%</span></div>
+  </div>`;
+}
+
+// ── AUTH ─────────────────────────────────────────────────────────
+function doLogin(){
+  const pw=V("pwIn"),apiKey=V("apiIn").trim();
+  El("pwErr").style.display="none";El("apiErr").style.display="none";
+  if(pw!==PASS){El("pwErr").style.display="block";El("pwIn").value="";return;}
+  if(!apiKey){El("apiErr").style.display="block";return;}
+  API_KEY=apiKey;
+  localStorage.setItem("admin_apikey",apiKey);
+  El("loginWrap").style.display="none";
+  El("appWrap").style.display="flex";
+  loadAll();
+}
+
+function doLogout(){
+  El("appWrap").style.display="none";
+  El("loginWrap").style.display="flex";
+  El("pwIn").value="";
+  ALL=[];FILT=[];
+}
+
+// ── CLOUD LOAD ────────────────────────────────────────────────────
+async function loadAll(){
+  El("content").innerHTML=`<div class="loading"><div class="spin"></div><div>Loading all VM submissions…</div></div>`;
+  try{
+    // Find bin by name
+    if(!BIN_ID){
+      const searchR=await fetch(`${JSONBIN_BASE}/b?page=1`,{headers:{"X-Master-Key":API_KEY}});
+      const bins=await searchR.json();
+      if(bins && Array.isArray(bins)){
+        const found=bins.find(b=>b.record && b.record.name==="ECS_VM_Checklist_Data");
+        if(found) BIN_ID=found.id;
+      }
+      // Also try localStorage for bin ID saved by checklist app
+      if(!BIN_ID) BIN_ID=localStorage.getItem("vm_binid")||"";
+    }
+    if(!BIN_ID){
+      El("content").innerHTML=`<div class="loading"><span style="font-size:32px">📭</span><br><br>No data found yet.<br><span style="font-size:12px">VMs need to save at least one checklist first.<br>Make sure VMs are using the same JSONBin API key.</span></div>`;
+      return;
+    }
+    const r=await fetch(`${JSONBIN_BASE}/b/${BIN_ID}/latest`,{headers:{"X-Master-Key":API_KEY}});
+    const d=await r.json();
+    ALL=(d.record && d.record.records)?d.record.records:[];
+    ALL.sort((a,b)=>b.date.localeCompare(a.date));
+    applyF();
+  }catch(e){
+    El("content").innerHTML=`<div class="loading" style="color:#ef4444">⚠️ Failed to load data.<br><span style="font-size:11px">${e.message}<br>Check your API key and internet connection.</span></div>`;
+  }
+}
+
+function applyF(){
+  const fv=V("fVM"),fc=V("fCl"),ff=V("fFrom"),ft=V("fTo");
+  FILT=ALL.filter(r=>(!fv||r.vm===fv)&&(!fc||r.cl===fc)&&(!ff||r.date>=ff)&&(!ft||r.date<=ft));
+  render();
+}
+function clearF(){["fVM","fCl","fFrom","fTo"].forEach(id=>{El(id).value="";});applyF();}
+function setTab(t,el){TAB=t;DETAIL=null;document.querySelectorAll(".tab").forEach(x=>x.classList.remove("on"));el.classList.add("on");render();}
+
+function render(){
+  if(DETAIL!==null){renderDetail();return;}
+  if(TAB==="dash")renderDash();
+  else if(TAB==="recs")renderRecs();
+  else renderLB();
+}
+
+function renderDash(){
+  const tot=FILT.length;
+  const avg=tot>0?Math.round(FILT.reduce((a,r)=>a+calc(r.data).sc,0)/tot):0;
+  const totalP=FILT.reduce((a,r)=>a+calc(r.data).p,0);
+  const totalF=FILT.reduce((a,r)=>a+calc(r.data).f,0);
+  const avgG=gradeOf(avg),avgC=gradeCol(avgG);
+  const cs={};
+  FILT.forEach(r=>{const{sc}=calc(r.data);if(!cs[r.cl])cs[r.cl]={v:0,ts:0};cs[r.cl].v++;cs[r.cl].ts+=sc;});
+  let clHTML="";
+  Object.entries(cs).sort((a,b)=>(b[1].ts/b[1].v)-(a[1].ts/a[1].v)).forEach(([name,s])=>{
+    const a=Math.round(s.ts/s.v),g=gradeOf(a),col=gradeCol(g);
+    clHTML+=`<div class="br"><div class="br-lbl">${name}</div><div class="br-track"><div class="br-fill" style="width:${a}%;background:${col}"></div></div><div class="br-val" style="color:${col}">${a}%</div><div class="br-g" style="background:${col}22;color:${col}">${g}</div><span style="font-size:9px;color:var(--sub);width:40px;text-align:right">${s.v}v</span></div>`;
+  });
+  let recHTML="";
+  FILT.slice(0,6).forEach((r,i)=>{
+    const{sc,p,f}=calc(r.data);const g=gradeOf(sc),col=gradeCol(g);
+    recHTML+=`<div class="rec" onclick="showDetail(${ALL.indexOf(r)})">${ring(sc,42,4)}<div class="rec-info"><div class="rec-store">${r.store}</div><div class="rec-meta">${r.vm} · ${r.date}</div></div><div class="rec-counts"><span style="font-size:10px;color:#22c55e;font-weight:700">✓${p}</span><span style="font-size:10px;color:#ef4444;font-weight:700">✗${f}</span></div><span class="gbadge" style="background:${col}22;color:${col}">${g}</span><span class="chev">›</span></div>`;
+  });
+  El("content").innerHTML=`
+    <div class="kpi-grid">
+      <div class="kpi" style="border-color:#f59e0b"><div class="kpi-ico">🏪</div><div class="kpi-val" style="color:#f59e0b">${tot}</div><div class="kpi-lbl">Total Visits</div></div>
+      <div class="kpi" style="border-color:${avgC}"><div class="kpi-ico">📊</div><div class="kpi-val" style="color:${avgC}">${avg}%</div><div class="kpi-lbl">Avg Score</div></div>
+      <div class="kpi" style="border-color:#22c55e"><div class="kpi-ico">✅</div><div class="kpi-val" style="color:#22c55e">${totalP}</div><div class="kpi-lbl">Total Passed</div></div>
+      <div class="kpi" style="border-color:#ef4444"><div class="kpi-ico">❌</div><div class="kpi-val" style="color:#ef4444">${totalF}</div><div class="kpi-lbl">Total Failed</div></div>
+    </div>
+    ${Object.keys(cs).length?`<div class="sec"><div class="sec-title">🗺️ Cluster Performance</div>${clHTML}</div>`:""}
+    <div class="sec"><div class="sec-title">🕐 Recent Submissions${FILT.length>6?` <span style="font-size:10px;font-weight:400;color:var(--sub)">· ${FILT.length} total</span>`:""}</div>${recHTML||`<div class="empty"><span class="ei">📭</span>No submissions yet.</div>`}</div>`;
+}
+
+function renderRecs(){
+  let html="";
+  FILT.forEach((r,i)=>{
+    const{sc,p,f,pe}=calc(r.data);const g=gradeOf(sc),col=gradeCol(g);
+    html+=`<div class="rec" onclick="showDetail(${ALL.indexOf(r)})">${ring(sc,44,4)}<div class="rec-info"><div class="rec-store">${r.store}</div><div class="rec-meta">${r.vm} · ${r.cl}</div><div class="rec-meta">${r.date}</div></div><div style="text-align:right"><div class="rec-counts" style="justify-content:flex-end;margin-bottom:3px"><span style="font-size:10px;color:#22c55e;font-weight:700">✓${p}</span><span style="font-size:10px;color:#ef4444;font-weight:700">✗${f}</span>${pe?`<span style="font-size:10px;color:var(--sub);font-weight:700">⏳${pe}</span>`:""}</div><span class="gbadge" style="background:${col}22;color:${col}">${g}</span></div><span class="chev">›</span></div>`;
+  });
+  El("content").innerHTML=`<div class="sec"><div class="sec-title">📋 All Submissions <span style="font-size:10px;font-weight:400;color:var(--sub)">(${FILT.length})</span></div>${html||`<div class="empty"><span class="ei">🔍</span>No records match filters.</div>`}</div>`;
+}
+
+function renderLB(){
+  const vm={};
+  FILT.forEach(r=>{const{sc,p,f}=calc(r.data);if(!vm[r.vm])vm[r.vm]={v:0,ts:0,p:0,f:0,cl:r.cl};vm[r.vm].v++;vm[r.vm].ts+=sc;vm[r.vm].p+=p;vm[r.vm].f+=f;});
+  const sorted=Object.entries(vm).sort((a,b)=>(b[1].ts/b[1].v)-(a[1].ts/a[1].v));
+  const medals=["🥇","🥈","🥉"];
+  let html="";
+  sorted.forEach(([name,s],i)=>{
+    const avg=Math.round(s.ts/s.v),g=gradeOf(avg),col=gradeCol(g);
+    html+=`<div class="lb"><div class="medal">${medals[i]||"#"+(i+1)}</div>${ring(avg,50,5)}<div class="lb-info"><div class="lb-name">${name}</div><div class="lb-meta">${s.cl} · ${s.v} visit${s.v!==1?"s":""}</div><div class="lb-sc"><span style="color:#22c55e;font-weight:600">✓ ${s.p} passed</span> &nbsp; <span style="color:#ef4444;font-weight:600">✗ ${s.f} failed</span></div></div><div style="text-align:center"><div style="background:${col}22;color:${col};font-weight:800;font-size:20px;padding:6px 12px;border-radius:10px;">${g}</div><div style="font-size:9px;color:var(--sub);margin-top:2px">Grade</div></div></div>`;
+  });
+  El("content").innerHTML=`<div class="sec"><div class="sec-title">🏆 VM Leaderboard</div>${html||`<div class="empty"><span class="ei">📊</span>No data yet.</div>`}</div>`;
+}
+
+function showDetail(idx){DETAIL=idx;render();}
+
+function renderDetail(){
+  const r=ALL[DETAIL];
+  const{sc,p,f,n,pe}=calc(r.data);
+  const g=gradeOf(sc),col=gradeCol(g);
+  let catsHTML="";
+  r.data.forEach(cat=>{
+    const app=cat.items.filter(i=>i.s!=="na");
+    const pass=cat.items.filter(i=>i.s==="y");
+    const cs=app.length>0?Math.round(pass.length/app.length*100):0;
+    const bc=cs>=90?"#22c55e":cs>=75?"#3b82f6":"#ef4444";
+    let iHTML="";
+    cat.items.forEach(it=>{
+      const ic=it.s==="y"?"#22c55e":it.s==="n"?"#ef4444":it.s==="na"?"#f59e0b":"#475569";
+      const il=it.s==="y"?"✓ Pass":it.s==="n"?"✗ Fail":it.s==="na"?"N/A (Not Available)":"⏳ Pending";
+      iHTML+=`<div class="ci" style="border-left-color:${ic}"><span class="ci-st" style="color:${ic}">${il}</span><div class="ci-tx">${it.txt}${it.r?`<div class="ci-rem">💬 ${it.r}</div>`:""}</div></div>`;
+    });
+    catsHTML+=`<div class="cc"><div class="cc-hd"><span class="cc-hdn">${cat.cat}</span><span style="background:${bc}22;color:${bc};padding:2px 9px;border-radius:18px;font-size:10px;font-weight:700">${pass.length}/${app.length} · ${cs}%</span></div>${iHTML}</div>`;
+  });
+  El("content").innerHTML=`
+    <button class="back-btn" onclick="DETAIL=null;render()">← Back</button>
+    <div class="dh">
+      ${ring(sc,72,7)}
+      <div style="flex:1"><div style="font-weight:800;font-size:17px">${r.store}</div><div style="font-size:11px;color:var(--sub);margin-top:3px">${r.vm} · ${r.cl} · ${r.date}</div><div style="font-weight:800;font-size:24px;color:${col};margin-top:4px">${g} Grade</div></div>
+      <div class="dstats">${[["Pass",p,"#22c55e"],["Fail",f,"#ef4444"],["Not Available",n,"#f59e0b"],["Pending",pe,"#94a3b8"]].map(([l,v,c])=>`<div class="dst"><div class="dstn" style="color:${c}">${v}</div><div class="dstl">${l}</div></div>`).join("")}</div>
+    </div>
+    ${catsHTML}
+    <div style="height:20px"></div>`;
+}
+
+// ── INIT ──────────────────────────────────────────────────────────
+const savedKey=localStorage.getItem("admin_apikey");
+if(savedKey) El("apiIn").value=savedKey;
+</script>
+</body>
+</html>

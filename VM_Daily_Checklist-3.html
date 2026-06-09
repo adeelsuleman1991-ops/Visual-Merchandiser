@@ -1,0 +1,515 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>VM Daily Checklist – ECS</title>
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<style>
+:root{
+  --bg:#f7f4ef;--card:#fff;--dark:#18181b;--accent:#b45309;
+  --green:#16a34a;--red:#dc2626;--yellow:#ca8a04;
+  --border:#e5e0d8;--text:#1c1917;--sub:#78716c;--muted:#a8a29e;
+}
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+body{font-family:'Sora',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;}
+
+/* SETUP BANNER */
+.setup-banner{
+  background:#fef3c7;border-bottom:2px solid #f59e0b;
+  padding:12px 16px;display:flex;align-items:flex-start;gap:10px;
+}
+.setup-banner .icon{font-size:20px;flex-shrink:0;margin-top:1px;}
+.setup-banner h3{font-size:13px;font-weight:800;color:#92400e;margin-bottom:3px;}
+.setup-banner p{font-size:11px;color:#78350f;line-height:1.5;}
+.setup-banner a{color:#b45309;font-weight:700;}
+.setup-input{display:flex;gap:8px;margin-top:8px;align-items:center;flex-wrap:wrap;}
+.setup-input input{flex:1;min-width:180px;padding:8px 11px;border:1.5px solid #f59e0b;border-radius:8px;font-size:12px;font-family:'Sora',sans-serif;outline:none;background:#fff;}
+.setup-input button{padding:8px 14px;background:#b45309;color:#fff;border:none;border-radius:8px;font-family:'Sora',sans-serif;font-weight:700;font-size:12px;cursor:pointer;white-space:nowrap;}
+.setup-ok{background:#dcfce7;border-bottom:2px solid #16a34a;padding:10px 16px;display:flex;align-items:center;gap:8px;font-size:12px;font-weight:700;color:#166534;}
+
+.app-bar{position:sticky;top:0;z-index:200;background:var(--dark);display:flex;align-items:center;gap:10px;padding:10px 16px;box-shadow:0 2px 20px rgba(0,0,0,.3);}
+.app-bar-logo{width:36px;height:36px;border-radius:9px;flex-shrink:0;background:linear-gradient(135deg,#b45309,#f59e0b);display:flex;align-items:center;justify-content:center;font-size:19px;}
+.app-bar h1{color:#fff;font-size:15px;font-weight:800;line-height:1.1;}
+.app-bar p{color:#a8a29e;font-size:9px;font-weight:600;letter-spacing:.1em;margin-top:1px;}
+.sync-dot{width:8px;height:8px;border-radius:50%;margin-left:auto;flex-shrink:0;background:#6b7280;transition:background .3s;}
+.sync-dot.syncing{background:#f59e0b;animation:pulse .8s infinite;}
+.sync-dot.ok{background:#16a34a;}
+.sync-dot.err{background:#dc2626;}
+@keyframes pulse{0%,100%{opacity:1;}50%{opacity:.4;}}
+
+.score-bar{background:var(--dark);padding:12px 16px 14px;display:flex;align-items:center;gap:12px;border-top:1px solid #27272a;}
+.ring{position:relative;flex-shrink:0;}
+.ring svg{transform:rotate(-90deg);}
+.ring-label{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;}
+.ring-pct{font-size:13px;font-weight:800;color:#fff;}
+.score-mid{flex:1;min-width:0;}
+.score-grade{font-size:26px;font-weight:800;line-height:1;}
+.score-sub{font-size:10px;color:#a8a29e;margin-top:1px;}
+.score-store{font-size:11px;color:#a8a29e;margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.score-counts{display:flex;gap:10px;flex-shrink:0;}
+.sc{text-align:center;}
+.sc-n{font-size:18px;font-weight:800;line-height:1;}
+.sc-l{font-size:9px;color:#a8a29e;text-transform:uppercase;letter-spacing:.04em;}
+
+.controls{background:var(--card);border-bottom:1px solid var(--border);padding:14px 14px 10px;}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:9px;}
+.field{display:flex;flex-direction:column;gap:4px;}
+.field label{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.07em;color:var(--sub);}
+.field select,.field input[type=date]{
+  padding:10px 12px;border:1.5px solid var(--border);border-radius:9px;
+  font-size:13px;font-family:'Sora',sans-serif;background:var(--bg);color:var(--text);outline:none;
+  appearance:none;-webkit-appearance:none;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath fill='%2378716c' d='M5 6 0 0h10z'/%3E%3C/svg%3E");
+  background-repeat:no-repeat;background-position:right 11px center;padding-right:28px;
+}
+.field select:focus,.field input:focus{border-color:var(--accent);}
+
+.btn-bar{display:flex;gap:8px;padding:10px 14px;background:var(--card);border-bottom:2px solid var(--border);flex-wrap:wrap;}
+.btn{padding:9px 15px;border:none;border-radius:9px;cursor:pointer;font-family:'Sora',sans-serif;font-weight:700;font-size:12px;display:flex;align-items:center;gap:6px;transition:all .15s;}
+.btn:active{transform:scale(.96);}
+.btn-save{background:var(--accent);color:#fff;}
+.btn-save.ok{background:var(--green);}
+.btn-pdf{background:var(--dark);color:#fff;}
+.btn-reset{background:#f5f5f4;color:var(--sub);}
+
+.list{padding:12px 12px 60px;display:flex;flex-direction:column;gap:9px;}
+.cat{background:var(--card);border-radius:13px;overflow:hidden;box-shadow:0 1px 5px rgba(0,0,0,.06);}
+.cat-hd{display:flex;align-items:center;gap:8px;padding:11px 13px;cursor:pointer;user-select:none;border-bottom:1px solid var(--border);background:#fafaf9;}
+.cat-hd-name{font-weight:700;font-size:13px;flex:1;}
+.badge{padding:2px 9px;border-radius:20px;font-size:10px;font-weight:700;}
+.cat-arr{color:var(--muted);font-size:10px;margin-left:2px;}
+.item{padding:11px 13px;border-bottom:1px solid #f8f7f5;border-left:4px solid var(--border);display:flex;flex-direction:column;gap:7px;transition:border-color .2s;}
+.item:last-child{border-bottom:none;}
+.item.y{border-left-color:var(--green);}
+.item.n{border-left-color:var(--red);}
+.item.na{border-left-color:var(--yellow);}
+.item-row{display:flex;align-items:flex-start;gap:8px;}
+.item-n{width:23px;height:23px;border-radius:50%;background:#f4f4f4;display:flex;align-items:center;justify-content:center;font-size:9px;font-weight:700;color:var(--muted);flex-shrink:0;margin-top:2px;}
+.item-txt{flex:1;font-size:13px;line-height:1.55;color:var(--text);}
+.btns{display:flex;gap:4px;flex-shrink:0;}
+.sbtn{height:31px;padding:0 8px;min-width:31px;border-radius:7px;border:2px solid var(--border);background:var(--card);cursor:pointer;font-weight:800;font-size:11px;display:flex;align-items:center;justify-content:center;transition:all .15s;color:var(--muted);}
+.sbtn:active{transform:scale(.9);}
+.sbtn.y{border-color:var(--green);background:var(--green);color:#fff;}
+.sbtn.n{border-color:var(--red);background:var(--red);color:#fff;}
+.sbtn.na{border-color:var(--yellow);background:var(--yellow);color:#fff;}
+.rem{width:100%;border:1.5px solid var(--border);border-radius:8px;padding:7px 10px;font-size:12px;font-family:'Sora',sans-serif;resize:vertical;min-height:32px;outline:none;background:#fafaf9;color:var(--text);}
+.rem:focus{border-color:var(--accent);}
+
+.pdf-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:999;align-items:center;justify-content:center;}
+.pdf-overlay.show{display:flex;}
+.pdf-spinner{background:#fff;border-radius:16px;padding:28px 32px;text-align:center;}
+.pdf-spinner p{margin-top:10px;font-weight:700;font-size:14px;color:#1c1917;}
+.spinner{width:40px;height:40px;border:4px solid #e5e0d8;border-top-color:#b45309;border-radius:50%;animation:spin .8s linear infinite;margin:0 auto;}
+@keyframes spin{to{transform:rotate(360deg);}}
+</style>
+</head>
+<body>
+
+<div class="pdf-overlay" id="pdfOverlay">
+  <div class="pdf-spinner"><div class="spinner"></div><p>Generating PDF…</p></div>
+</div>
+
+<!-- SETUP BANNER -->
+<div id="setupBanner" class="setup-banner">
+  <div class="icon">⚙️</div>
+  <div style="flex:1;">
+    <h3>One-time Setup Required — Connect to Cloud</h3>
+    <p>To sync data with your manager's Admin Portal, you need a free JSONBin API key.<br>
+    1. Go to <a href="https://jsonbin.io" target="_blank">jsonbin.io</a> → Sign Up (free)<br>
+    2. After login → click your profile → <strong>API Keys</strong> → copy the <strong>Secret Key</strong><br>
+    3. Paste it below and tap Save. Do this once — done forever.</p>
+    <div class="setup-input">
+      <input type="text" id="apiKeyInput" placeholder="Paste your JSONBin Secret Key here…">
+      <button onclick="saveAPIKey()">💾 Save Key</button>
+    </div>
+  </div>
+</div>
+<div id="setupOK" class="setup-ok" style="display:none;">✅ Cloud sync active — all saves go to your manager's portal automatically.</div>
+
+<!-- APP BAR -->
+<div class="app-bar">
+  <div class="app-bar-logo">🏪</div>
+  <div><h1>VM Daily Checklist</h1><p>ECS · VISUAL MERCHANDISING</p></div>
+  <div id="syncDot" class="sync-dot" title="Sync status"></div>
+</div>
+
+<!-- CONTROLS -->
+<div class="controls">
+  <div class="grid2">
+    <div class="field"><label>Cluster</label>
+      <select id="sel_cluster" onchange="onCluster()">
+        <option value="">Select Cluster</option>
+        <option>Lahore-I</option><option>Lahore-II</option><option>Faisalabad</option>
+        <option>Multan</option><option>Rawalpindi</option><option>Peshawar</option><option>Karachi</option>
+      </select>
+    </div>
+    <div class="field"><label>Store</label>
+      <select id="sel_store" onchange="onStore()" disabled>
+        <option value="">Select Cluster First</option>
+      </select>
+    </div>
+    <div class="field"><label>Date</label>
+      <input type="date" id="inp_date" onchange="onDate()">
+    </div>
+    <div class="field"><label>VM Name</label>
+      <select id="sel_vm" onchange="onVM()">
+        <option value="">Select VM</option>
+        <option>Shoaib Ali</option><option>Adeel Suleman</option><option>Qaiser Abbas</option>
+        <option>Shahid Ali</option><option>Usman Sardar</option><option>Ahsan Nadeem</option><option>M. Anwar</option>
+      </select>
+    </div>
+  </div>
+</div>
+
+<!-- SCORE BAR -->
+<div class="score-bar">
+  <div class="ring">
+    <svg width="56" height="56" viewBox="0 0 56 56">
+      <circle cx="28" cy="28" r="22" fill="none" stroke="#27272a" stroke-width="5"/>
+      <circle id="ringArc" cx="28" cy="28" r="22" fill="none" stroke="#d97706" stroke-width="5"
+        stroke-linecap="round" stroke-dasharray="138.23" stroke-dashoffset="138.23"
+        style="transition:stroke-dashoffset .7s ease,stroke .3s"/>
+    </svg>
+    <div class="ring-label"><span class="ring-pct" id="ringPct">0%</span></div>
+  </div>
+  <div class="score-mid">
+    <div class="score-grade" id="scoreGrade" style="color:#d97706">–</div>
+    <div class="score-sub">Compliance Grade</div>
+    <div class="score-store" id="scoreSub">No store selected</div>
+  </div>
+  <div class="score-counts">
+    <div class="sc"><div class="sc-n" style="color:#16a34a" id="cPass">0</div><div class="sc-l">Pass</div></div>
+    <div class="sc"><div class="sc-n" style="color:#dc2626" id="cFail">0</div><div class="sc-l">Fail</div></div>
+    <div class="sc"><div class="sc-n" style="color:#ca8a04" id="cNA">0</div><div class="sc-l">N/A</div></div>
+    <div class="sc"><div class="sc-n" style="color:#a8a29e" id="cPend">0</div><div class="sc-l">Pend</div></div>
+  </div>
+</div>
+
+<!-- BUTTONS -->
+<div class="btn-bar">
+  <button class="btn btn-save" id="btnSave" onclick="saveData()">💾 Save & Sync</button>
+  <button class="btn btn-pdf" onclick="generatePDF()">📄 Save as PDF</button>
+  <button class="btn btn-reset" onclick="doReset()">↺ Reset</button>
+</div>
+
+<div class="list" id="list"></div>
+
+<script>
+const {jsPDF}=window.jspdf;
+
+// ─── JSONBIN CONFIG ───────────────────────────────────────────────
+// MASTER BIN ID — shared between checklist & admin portal
+// This gets auto-created on first save
+const JSONBIN_BASE = "https://api.jsonbin.io/v3";
+const BIN_NAME = "ECS_VM_Checklist_Data";
+
+function getAPIKey(){ return localStorage.getItem("vm_apikey")||""; }
+function getBinId(){  return localStorage.getItem("vm_binid")||""; }
+
+function saveAPIKey(){
+  const k = document.getElementById("apiKeyInput").value.trim();
+  if(!k){ alert("Please paste your JSONBin Secret Key."); return; }
+  localStorage.setItem("vm_apikey", k);
+  showBannerOK();
+  // Initialize bin on first save
+  initBin(k);
+}
+
+function showBannerOK(){
+  document.getElementById("setupBanner").style.display="none";
+  document.getElementById("setupOK").style.display="flex";
+}
+
+async function initBin(key){
+  // Check if bin already exists
+  if(getBinId()) return;
+  try{
+    const r = await fetch(`${JSONBIN_BASE}/b`, {
+      method:"POST",
+      headers:{"Content-Type":"application/json","X-Master-Key":key,"X-Bin-Name":BIN_NAME,"X-Bin-Private":"false"},
+      body: JSON.stringify({records:[]})
+    });
+    const d = await r.json();
+    if(d.metadata && d.metadata.id){
+      localStorage.setItem("vm_binid", d.metadata.id);
+      console.log("Bin created:", d.metadata.id);
+    }
+  } catch(e){ console.error("Bin init failed",e); }
+}
+
+function setSyncDot(state){
+  const d = document.getElementById("syncDot");
+  d.className = "sync-dot " + state;
+}
+
+async function cloudSave(record){
+  const key = getAPIKey();
+  if(!key) return;
+  let binId = getBinId();
+  setSyncDot("syncing");
+  try{
+    // If no bin yet, create one
+    if(!binId){
+      await initBin(key);
+      binId = getBinId();
+      if(!binId){ setSyncDot("err"); return; }
+    }
+    // Read current bin
+    const getR = await fetch(`${JSONBIN_BASE}/b/${binId}/latest`, {
+      headers:{"X-Master-Key":key}
+    });
+    const getData = await getR.json();
+    let records = (getData.record && getData.record.records) ? getData.record.records : [];
+    // Upsert: replace existing record for same store+date, else push
+    const idx = records.findIndex(r=>r.store===record.store && r.date===record.date);
+    if(idx>=0) records[idx]=record; else records.push(record);
+    // Write back
+    const putR = await fetch(`${JSONBIN_BASE}/b/${binId}`, {
+      method:"PUT",
+      headers:{"Content-Type":"application/json","X-Master-Key":key},
+      body: JSON.stringify({records})
+    });
+    const putData = await putR.json();
+    if(putData.record){ setSyncDot("ok"); setTimeout(()=>setSyncDot(""),3000); }
+    else setSyncDot("err");
+  } catch(e){ console.error("Cloud save failed",e); setSyncDot("err"); }
+}
+
+// ─── APP DATA ─────────────────────────────────────────────────────
+const CVM={"Lahore-I":"Ahsan Nadeem","Lahore-II":"Usman Sardar","Faisalabad":"M. Anwar","Multan":"Qaiser Abbas","Rawalpindi":"Adeel Suleman","Peshawar":"Shoaib Ali","Karachi":"Shahid Ali"};
+const STORES={
+  "Lahore-I":  [{c:"LHE-SBG",x:"Lahore"},{c:"LHE-SLR",x:"Lahore"},{c:"LHE-BGP",x:"Lahore"},{c:"LHE-ANK",x:"Lahore"},{c:"LHE-AIT",x:"Lahore"},{c:"SLK-CNT",x:"Sialkot"},{c:"SLK-TBR",x:"Sialkot"},{c:"SLK-VML",x:"Sialkot"},{c:"SLK-BVS",x:"Sialkot"},{c:"SKP-CLS",x:"Sheikhupora"},{c:"HFZ-POR",x:"Hafizabad"},{c:"NWL-CRD",x:"Narowal"}],
+  "Lahore-II": [{c:"LHE-LIB",x:"Lahore"},{c:"LHE-HCK",x:"Lahore"},{c:"LHE-EMP",x:"Lahore"},{c:"LHE-WTN",x:"Lahore"},{c:"LHE-JT2",x:"Lahore"},{c:"LHE-PKG",x:"Lahore"},{c:"LHE-DHA",x:"Lahore"},{c:"LHE-DM1",x:"Lahore"},{c:"LHE-MT2",x:"Lahore"},{c:"LHE-TSP",x:"Lahore"},{c:"LHE-BHT",x:"Lahore"},{c:"OKA-TRB",x:"Okara"},{c:"SWL-BCK",x:"Sahiwal"}],
+  "Faisalabad":[{c:"FSD-SAT",x:"Faisalabad"},{c:"FSD-MUM",x:"Faisalabad"},{c:"FSD-GUL",x:"Faisalabad"},{c:"FSD-LTR",x:"Faisalabad"},{c:"FSD-LPG",x:"Faisalabad"},{c:"FSD-ANK",x:"Faisalabad"},{c:"SGD-CRD",x:"Sargodha"},{c:"SGD-MOS",x:"Sargodha"},{c:"JHG-CRD",x:"Jhang"},{c:"MBD-KRD",x:"Mandi Bahudin"},{c:"DIK-CRD",x:"Dera Ismail Khan"},{c:"MWI-BKL",x:"Mianwali"}],
+  "Multan":    [{c:"MTN-CN2",x:"Multan"},{c:"MTN-GST",x:"Multan"},{c:"MTN-GS2",x:"Multan"},{c:"MTN-GLN",x:"Multan"},{c:"BWP-HQC",x:"Bahawalpur"},{c:"BWP-RRD",x:"Bahawalpur"},{c:"DGK-RRD",x:"Dera Ghazi Khan"},{c:"RYK-SBZ",x:"Rahim Yar Khan"},{c:"RYK-BML",x:"Rahim Yar Khan"},{c:"CCW-KCK",x:"Chichawatni"},{c:"HBD-BRD",x:"Haroonabad"},{c:"BNG-BRD",x:"Bahawalnagar"},{c:"BRW-MRD",x:"Bhurawala"}],
+  "Rawalpindi":[{c:"RWP-SAD",x:"Rawalpindi"},{c:"RWP-BRS",x:"Rawalpindi"},{c:"RWP-COM",x:"Rawalpindi"},{c:"RWP-CM2",x:"Rawalpindi"},{c:"RWP-MOR",x:"Rawalpindi"},{c:"ISD-GGA",x:"Islamabad"},{c:"ISD-PWD",x:"Islamabad"},{c:"CHK-TRD",x:"Chakwal"},{c:"GUJ-STT",x:"Gujranwala"},{c:"GUJ-KML",x:"Gujranwala"},{c:"GUJ-PPC",x:"Gujranwala"},{c:"GUJ-FZC",x:"Gujranwala"},{c:"GRT-KRD",x:"Gujrat"},{c:"KRN-MOK",x:"Kharian"},{c:"JHE-CRD",x:"Jehlum"},{c:"MPR-KRD",x:"Mirpur"}],
+  "Peshawar":  [{c:"ISD-F6",x:"Islamabad"},{c:"ISD-F7",x:"Islamabad"},{c:"ISD-FTN",x:"Islamabad"},{c:"ISD-PCM",x:"Islamabad"},{c:"ISD-CPS",x:"Islamabad"},{c:"MUZ-NRD",x:"Muzaffarabad"},{c:"ABT-MRD",x:"Abbottabad"},{c:"MSR-PML",x:"Mansehra"},{c:"PSR-SAD",x:"Peshawar"},{c:"PSR-URD",x:"Peshawar"},{c:"ATK-KRD",x:"Attock"},{c:"WAH-CNT",x:"Wah Cantt"},{c:"WAH-MOW",x:"Wah Cantt"},{c:"MDN-BRD",x:"Mardan"},{c:"MDN-CRD",x:"Mardan"},{c:"SWT-MGR",x:"Swat"}],
+  "Karachi":   [{c:"KHI-ATM",x:"Karachi"},{c:"KHI-TR1",x:"Karachi"},{c:"KHI-TR2",x:"Karachi"},{c:"KHI-MIM",x:"Karachi"},{c:"KHI-LOM",x:"Karachi"},{c:"KHI-KDA",x:"Karachi"},{c:"HYD-CNT",x:"Hyderabad"},{c:"HYD-ABR",x:"Hyderabad"},{c:"HYD-FAD",x:"Hyderabad"}],
+};
+const TMPL=[
+  {cat:"Marketing Outdoor & Instore",items:["ECS Sign board and it's light & any eye sign working properly.","Shop facia (Updated, condition)","Branch timing & Namaz Plates (Updated & condition)","Instore video on LED is updated.","Shelf talkers are displayed as per the current campaign/new arrivals on Shelves, Central gondolas & Creative window.","Appropriate use of best seller, new arrivals and social media cards."]},
+  {cat:"Pret Display",items:["Pret on mannequins are properly steamed or ironed.","The Pret on stands are steamed & displayed as per SOP.","Price card on mannequins and on hangers shouldn't be visible.","Hard tags on Pret are there and as per SOPs.","Pret on stands are displayed properly. Single shirt, 2 pieces, 3 pieces, separate trousers.","Same hangers on Pret stands."]},
+  {cat:"Instore Display",items:["Lights are properly working and focused on required areas and products.","Prices on products are correct & pasted as per the SOPs.","Window display is clean & out of dust.","Products are clean.","Glass and looking mirrors are clean.","Products are displayed as per the SOPs on central gondola.","Cash counter is properly organized."]},
+  {cat:"Creative Window Display",items:["Creative window display is as per the SOP. Seasonal products, crossed merchandised or accessorized, eye catching and trendy products with proper navigation.","Lights are working and focused on products in creative window.","Accessorized the mannequins with best complimented shoes and bags with dress.","Stands, props and product in creative window is neat & clean."]},
+  {cat:"Central Gondola Display",items:["Highlight the product properly with best crossed merchandising.","Gondola Display is updated and change every week.","Social media/Any Campaign card/Other marketing material cards are displayed with the product if required."]},
+  {cat:"Bags & Clutches Display",items:["Size wise display of the bags with color breaking rule.","Proper stuffing of the bags.","Hard tags & price tags should be inside the bags.","Clutches are displayed in GPC window."]},
+  {cat:"Fragrance Display",items:["Separate display of testers as Men, women and Neutral.","Check the price tags on perfume is it at the bottom of the perfume bottle.","Perfume notes stickers on testers bottles.","Only Perfumes & Body mists are displayed in Fragrance Display.","Pumps of perfumes & body mist tester bottles are working.","Testers of perfumes are not empty, testing strips quantity is ok & coffee beans are there in good condition."]},
+  {cat:"General Checking",items:["Plus size card is displayed in XL shoes display","All the designs and colors of shoes are displayed.","Watches time 10:10 & displayed in stands as per the SOPs.","Separate display of Women & Men watches.","Hard tags are there in bags and clutches.","Hard tags on glasses & at left side of the Glasses","Gallery or Stock room is clear and clean.","Flip Flop Stand product displayed as Per the SOPs. Price tag and Wire tag are properly placed on it.","Product is displayed category wise in the store.","No damaged stock display on floor.","Sneaker laces pattern is as per the SOP.","Check the damaged stock in gallery.","Check the prices of the products displayed in store randomly at least 100-150 products of different categories."]},
+];
+
+let DATA=[], EXP={}, GN=0;
+const blank=()=>TMPL.map(t=>({cat:t.cat,items:t.items.map((txt,i)=>({id:t.cat+i,txt,s:"p",r:""}))}));
+const todayStr=()=>new Date().toISOString().split("T")[0];
+const storeKey=()=>{const s=V("sel_store"),d=V("inp_date");return s&&d?"vmck:"+s+":"+d:null;};
+const V=id=>document.getElementById(id).value;
+const El=id=>document.getElementById(id);
+const gradeOf=sc=>sc>=95?"A+":sc>=90?"A":sc>=85?"B+":sc>=80?"B":sc>=75?"C":sc>=70?"D":"F";
+const gradeCol=g=>["A+","A"].includes(g)?"#16a34a":["B+","B"].includes(g)?"#2563eb":g==="C"?"#ca8a04":g==="D"?"#ea580c":"#dc2626";
+
+function calc(){
+  let p=0,f=0,n=0,pe=0;
+  DATA.forEach(c=>c.items.forEach(i=>{if(i.s==="y")p++;else if(i.s==="n")f++;else if(i.s==="na")n++;else pe++;}));
+  const app=p+f+pe;
+  return{p,f,n,pe,sc:app>0?Math.round(p/app*100):0};
+}
+
+function updateScore(){
+  const{p,f,n,pe,sc}=calc();
+  const g=gradeOf(sc),col=gradeCol(g);
+  const C=138.23,off=C-(sc/100)*C;
+  El("ringArc").style.strokeDashoffset=off;
+  El("ringArc").style.stroke=col;
+  El("ringPct").textContent=sc+"%";
+  El("scoreGrade").textContent=g;
+  El("scoreGrade").style.color=col;
+  El("scoreSub").textContent=V("sel_store")||"No store selected";
+  El("cPass").textContent=p; El("cFail").textContent=f;
+  El("cNA").textContent=n;   El("cPend").textContent=pe;
+}
+
+function render(){
+  GN=0;
+  const L=El("list"); L.innerHTML="";
+  DATA.forEach((cat,ci)=>{
+    const app=cat.items.filter(i=>i.s!=="na");
+    const pass=app.filter(i=>i.s==="y").length;
+    const cs=app.length>0?Math.round(pass/app.length*100):0;
+    const isOpen=EXP[ci]!==false;
+    const bbg=cs>=90?"#dcfce7":cs>=75?"#dbeafe":cs>0?"#fef3c7":"#f4f4f4";
+    const bfg=cs>=90?"#166534":cs>=75?"#1d4ed8":cs>0?"#92400e":"#78716c";
+    const card=document.createElement("div");
+    card.className="cat";
+    let ih="";
+    if(isOpen){
+      cat.items.forEach((it,ii)=>{
+        GN++;
+        const sc=it.s==="y"?"y":it.s==="n"?"n":it.s==="na"?"na":"";
+        ih+=`<div class="item ${sc}">
+          <div class="item-row">
+            <div class="item-n">${GN}</div>
+            <div class="item-txt">${it.txt}</div>
+            <div class="btns">
+              <button class="sbtn${it.s==="y"?" y":""}" onclick="setSt(${ci},${ii},'y')">✓</button>
+              <button class="sbtn${it.s==="n"?" n":""}" onclick="setSt(${ci},${ii},'n')">✗</button>
+              <button class="sbtn${it.s==="na"?" na":""}" onclick="setSt(${ci},${ii},'na')">N/A</button>
+            </div>
+          </div>
+          ${(it.s==="n"||it.r)?`<textarea class="rem" placeholder="Add remarks…" onchange="setRem(${ci},${ii},this.value)">${it.r}</textarea>`:""}
+        </div>`;
+      });
+    }
+    card.innerHTML=`
+      <div class="cat-hd" onclick="togCat(${ci})">
+        <div class="cat-hd-name">${cat.cat}</div>
+        <span class="badge" style="background:${bbg};color:${bfg}">${pass}/${app.length} · ${cs}%</span>
+        <span class="cat-arr">${isOpen?"▲":"▼"}</span>
+      </div>${ih}`;
+    L.appendChild(card);
+  });
+  updateScore();
+}
+
+function togCat(ci){EXP[ci]=EXP[ci]===false?true:false;render();}
+function setSt(ci,ii,s){DATA[ci].items[ii].s=s;render();}
+function setRem(ci,ii,r){DATA[ci].items[ii].r=r;}
+
+function localSave(){
+  const k=storeKey(); if(!k)return;
+  localStorage.setItem(k,JSON.stringify({store:V("sel_store"),date:V("inp_date"),vm:V("sel_vm"),cl:V("sel_cluster"),data:DATA,savedAt:new Date().toISOString()}));
+}
+
+async function saveData(){
+  if(!V("sel_store")){alert("Please select a store first.");return;}
+  if(!V("sel_vm")){alert("Please select your VM name.");return;}
+  localSave();
+  const record={store:V("sel_store"),date:V("inp_date"),vm:V("sel_vm"),cl:V("sel_cluster"),data:DATA,savedAt:new Date().toISOString()};
+  await cloudSave(record);
+  const b=El("btnSave");
+  b.textContent="✓ Saved & Synced!";b.style.background="#16a34a";
+  setTimeout(()=>{b.textContent="💾 Save & Sync";b.style.background="";},2500);
+}
+
+function loadData(){
+  const k=storeKey();
+  if(!k){DATA=blank();render();return;}
+  const s=localStorage.getItem(k);
+  if(s){const d=JSON.parse(s);DATA=d.data||blank();if(d.vm)El("sel_vm").value=d.vm;}
+  else DATA=blank();
+  render();
+}
+function onCluster(){
+  const cl=V("sel_cluster");const ss=El("sel_store");
+  ss.innerHTML='<option value="">Select Store</option>';
+  if(cl){ss.disabled=false;(STORES[cl]||[]).forEach(s=>{const o=document.createElement("option");o.value=s.c;o.textContent=s.c+" – "+s.x;ss.appendChild(o);});if(CVM[cl])El("sel_vm").value=CVM[cl];}
+  else ss.disabled=true;
+  DATA=blank();render();
+}
+function onStore(){loadData();}
+function onDate(){loadData();}
+function onVM(){}
+function doReset(){if(!confirm("Reset all entries?"))return;DATA=blank();EXP={};render();}
+
+// ── PDF ───────────────────────────────────────────────────────────
+function hexToRgb(hex){return[parseInt(hex.slice(1,3),16),parseInt(hex.slice(3,5),16),parseInt(hex.slice(5,7),16)];}
+
+function generatePDF(){
+  const store=V("sel_store"),vm=V("sel_vm"),date=V("inp_date"),cl=V("sel_cluster");
+  if(!store){alert("Please select a store first.");return;}
+  if(!vm){alert("Please select your VM name.");return;}
+  El("pdfOverlay").classList.add("show");
+  setTimeout(()=>{
+    try{
+      const doc=new jsPDF({orientation:"portrait",unit:"mm",format:"a4"});
+      const PW=210,PH=297,ML=14,MR=14,TW=PW-ML-MR;
+      let y=14;
+      doc.setFillColor(24,24,27);doc.roundedRect(ML,y,TW,22,3,3,"F");
+      doc.setTextColor(255,255,255);doc.setFontSize(13);doc.setFont("helvetica","bold");
+      doc.text("ECS – VM Daily Store Visit Checklist",ML+4,y+8);
+      doc.setFontSize(8);doc.setFont("helvetica","normal");doc.setTextColor(168,162,158);
+      doc.text("Visual Merchandising Inspection Report",ML+4,y+14);
+      const{p,f,n,pe,sc}=calc();const g=gradeOf(sc);const gcRgb=hexToRgb(gradeCol(g));
+      doc.setFillColor(...gcRgb);doc.roundedRect(PW-MR-28,y+4,28,14,3,3,"F");
+      doc.setTextColor(255,255,255);doc.setFontSize(11);doc.setFont("helvetica","bold");
+      doc.text(sc+"%",PW-MR-14,y+10.5,{align:"center"});
+      doc.setFontSize(8);doc.text("Grade "+g,PW-MR-14,y+16,{align:"center"});
+      y+=28;
+      doc.setFillColor(247,244,239);doc.roundedRect(ML,y,TW,18,2,2,"F");
+      doc.setTextColor(120,113,108);doc.setFontSize(8);doc.setFont("helvetica","normal");
+      [{l:"Store",v:store},{l:"Date",v:date},{l:"VM Name",v:vm},{l:"Cluster",v:cl}].forEach(({l,v},i)=>{
+        const x=ML+i*(TW/4)+3;
+        doc.text(l.toUpperCase(),x,y+6);
+        doc.setTextColor(28,25,23);doc.setFont("helvetica","bold");doc.setFontSize(9);
+        doc.text(v||"—",x,y+13);
+        doc.setTextColor(120,113,108);doc.setFont("helvetica","normal");doc.setFontSize(8);
+      });
+      y+=23;
+      const stats=[["PASSED",p,"#16a34a"],["FAILED",f,"#dc2626"],["NOT AVAILABLE",n,"#ca8a04"],["PENDING",pe,"#a8a29e"]];
+      const sw=(TW-3*2)/4;
+      stats.forEach(([lbl,val,col],i)=>{
+        const x=ML+i*(sw+2);const rgb=hexToRgb(col);
+        doc.setFillColor(248,248,248);doc.roundedRect(x,y,sw,13,2,2,"F");
+        doc.setDrawColor(...rgb);doc.setLineWidth(0.5);doc.roundedRect(x,y,sw,13,2,2,"S");
+        doc.setFont("helvetica","bold");doc.setFontSize(13);doc.setTextColor(...rgb);
+        doc.text(String(val),x+sw/2,y+8,{align:"center"});
+        doc.setFontSize(5.5);doc.setTextColor(120,113,108);doc.setFont("helvetica","normal");
+        doc.text(lbl,x+sw/2,y+12,{align:"center"});
+      });
+      y+=18;
+      DATA.forEach((cat)=>{
+        if(y>PH-30){doc.addPage();y=14;}
+        doc.setFillColor(28,25,23);doc.roundedRect(ML,y,TW,8,1.5,1.5,"F");
+        doc.setTextColor(255,255,255);doc.setFont("helvetica","bold");doc.setFontSize(8.5);
+        doc.text(cat.cat,ML+3,y+5.5);
+        const app2=cat.items.filter(i=>i.s!=="na");
+        const pass2=app2.filter(i=>i.s==="y").length;
+        const cs2=app2.length>0?Math.round(pass2/app2.length*100):0;
+        doc.setFont("helvetica","normal");doc.setFontSize(7.5);doc.setTextColor(200,200,200);
+        doc.text(`${pass2}/${app2.length} · ${cs2}%`,PW-MR-3,y+5.5,{align:"right"});
+        y+=10;
+        cat.items.forEach((it,ii)=>{
+          const lines=doc.splitTextToSize(it.txt,TW-22);
+          const remLines=it.r?doc.splitTextToSize("Remarks: "+it.r,TW-22):[];
+          const blockH=Math.max(7,lines.length*4.5)+(remLines.length>0?remLines.length*4+1:0)+3;
+          if(y+blockH>PH-14){doc.addPage();y=14;}
+          const barCol=it.s==="y"?"#16a34a":it.s==="n"?"#dc2626":it.s==="na"?"#ca8a04":"#d1d5db";
+          doc.setFillColor(...hexToRgb(barCol));doc.rect(ML,y,1.5,blockH,"F");
+          doc.setFillColor(...hexToRgb(ii%2===0?"#ffffff":"#fafaf9"));doc.rect(ML+1.5,y,TW-1.5,blockH,"F");
+          doc.setFillColor(244,244,244);doc.circle(ML+7,y+blockH/2,3,"F");
+          doc.setTextColor(120,113,108);doc.setFont("helvetica","bold");doc.setFontSize(6);
+          const globalN = DATA.slice(0,DATA.indexOf(cat)).reduce((a,c)=>a+c.items.length,0)+ii+1;
+          doc.text(String(globalN),ML+7,y+blockH/2+1,{align:"center"});
+          const stLabel=it.s==="y"?"PASS":it.s==="n"?"FAIL":it.s==="na"?"N/A":"PEND";
+          doc.setFillColor(...hexToRgb(barCol));doc.roundedRect(PW-MR-16,y+1.5,15,5,1,1,"F");
+          doc.setTextColor(255,255,255);doc.setFontSize(6.5);doc.setFont("helvetica","bold");
+          doc.text(stLabel,PW-MR-8.5,y+5,{align:"center"});
+          doc.setTextColor(28,25,23);doc.setFont("helvetica","normal");doc.setFontSize(8);
+          lines.forEach((line,li)=>doc.text(line,ML+12,y+5+li*4.5));
+          if(it.r){doc.setTextColor(120,113,108);doc.setFont("helvetica","italic");doc.setFontSize(7);remLines.forEach((line,li)=>doc.text(line,ML+12,y+5+lines.length*4.5+1+li*4));}
+          doc.setDrawColor(232,224,216);doc.setLineWidth(0.2);doc.line(ML,y+blockH,ML+TW,y+blockH);
+          y+=blockH;
+        });
+        y+=4;
+      });
+      const pc=doc.internal.getNumberOfPages();
+      for(let i=1;i<=pc;i++){
+        doc.setPage(i);
+        doc.setFillColor(247,244,239);doc.rect(0,PH-10,PW,10,"F");
+        doc.setTextColor(120,113,108);doc.setFontSize(7);doc.setFont("helvetica","normal");
+        doc.text("ECS Visual Merchandising · Generated: "+new Date().toLocaleString(),ML,PH-4);
+        doc.text("Page "+i+" of "+pc,PW-MR,PH-4,{align:"right"});
+      }
+      doc.save(`VM_${store}_${date}_${vm.replace(/ /g,"_")}.pdf`);
+    }catch(err){alert("PDF error: "+err.message);}
+    finally{El("pdfOverlay").classList.remove("show");}
+  },100);
+}
+
+// ── INIT ──────────────────────────────────────────────────────────
+El("inp_date").value=todayStr();
+DATA=blank();render();
+if(getAPIKey()){showBannerOK();}
+</script>
+</body>
+</html>
